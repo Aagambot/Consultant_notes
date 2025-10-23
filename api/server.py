@@ -30,11 +30,6 @@ class Visit(BaseModel):
     date_of_visit: str
     notes: str
 
-class Email(BaseModel):
-    to_email: str
-    subject: str
-    body: str
-
 system_prompt = """
 You are provided with notes written by a doctor from a patient's visit.
 Your job is to summarize the visit for the doctor and provide an email.
@@ -83,34 +78,6 @@ def consultation_summary(
     
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
-@app.post("/api/send-email")
-def send_email(
-    email_data: Email,
-    creds: HTTPAuthorizationCredentials = Depends(clerk_guard),
-):
-    # IMPORTANT: Replace with your verified sender email address in SendGrid
-    from_email = 'aagammehta373@gmail.com' 
-
-    # Convert newlines to <br> tags for HTML email formatting
-    html_content = email_data.body.replace('\n', '<br>')
-
-    message = Mail(
-        from_email=from_email,
-        to_emails=email_data.to_email,
-        subject=email_data.subject,
-        html_content=html_content
-    )
-    
-    try:
-        sendgrid_client = SendGridAPIClient(os.environ.get("SENDGRID_API_KEY"))
-        response = sendgrid_client.send(message)
-        if response.status_code >= 200 and response.status_code < 300:
-            return {"status": "success", "message": "Email sent successfully"}
-        else:
-            return {"status": "error", "message": response.body}
-    except Exception as e:
-        print(f"SendGrid error: {e}")
-        return {"status": "error", "message": str(e)}
 
 @app.get("/health")
 def health_check():
